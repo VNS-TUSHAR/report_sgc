@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Billing Dashboard</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Arial,sans-serif;
+        }
+
+        body{
+            background:#f3f4f6;
+            padding:20px;
+        }
+
+        .container{
+            max-width:1400px;
+            margin:auto;
+        }
+
+        .card{
+            background:#fff;
+            padding:20px;
+            border-radius:12px;
+            margin-bottom:20px;
+            box-shadow:0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1{
+            margin-bottom:20px;
+            color:#111827;
+        }
+
+        .filters{
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+            gap:15px;
+        }
+
+        .form-group label{
+            display:block;
+            margin-bottom:6px;
+            font-weight:bold;
+            color:#374151;
+        }
+
+        .form-group input,
+        .form-group select{
+            width:100%;
+            padding:10px;
+            border:1px solid #d1d5db;
+            border-radius:8px;
+        }
+
+        .buttons{
+            margin-top:20px;
+            display:flex;
+            gap:10px;
+        }
+
+        .btn{
+            padding:10px 20px;
+            border:none;
+            border-radius:8px;
+            color:white;
+            cursor:pointer;
+            font-size:14px;
+        }
+
+        .btn-search{
+            background:#2563eb;
+        }
+
+        .btn-search:disabled{
+            background:#9ca3af;
+            cursor:not-allowed;
+            opacity:0.7;
+        }
+
+        .btn-reset{
+            background:#6b7280;
+        }
+
+        .table-container{
+            overflow-x:auto;
+        }
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+            background:white;
+        }
+
+        th{
+            background:#e5e7eb;
+            padding:12px;
+            text-align:left;
+            border-bottom:1px solid #d1d5db;
+        }
+
+        td{
+            padding:12px;
+            border-bottom:1px solid #e5e7eb;
+        }
+
+        tr:hover{
+            background:#f9fafb;
+        }
+
+        .totals{
+            display:flex;
+            justify-content:flex-end;
+            gap:40px;
+            padding:20px;
+            background:#f3f4f6;
+            font-size:18px;
+            font-weight:bold;
+        }
+
+        .submit-total{
+            color:#1d4ed8;
+        }
+
+        .delivery-total{
+            color:#15803d;
+        }
+
+        @media(max-width:768px){
+
+            .totals{
+                flex-direction:column;
+                gap:10px;
+            }
+
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Filters -->
+    <div class="card">
+
+        <h1>Billing Dashboard</h1>
+
+        <div class="filters">
+
+            <div class="form-group">
+                <label>From Date</label>
+                <input type="date" id="fromDate">
+            </div>
+
+            <div class="form-group">
+                <label>To Date</label>
+                <input type="date" id="toDate">
+            </div>
+
+            <div class="form-group">
+                <label>Company Name</label>
+
+                <select id="companyFilter">
+                    <option value="">Select Company</option>
+                    <option value="Gupshup">Gupshup</option>
+                    <option value="Meta">Meta</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Gateway Name</label>
+
+                <select id="gatewayFilter">
+                    <option value="">Select Gateway</option>
+                    <option value="InternalSuccess">InternalSuccess</option>
+                    <option value="RouteMobile">RouteMobile</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="buttons">
+
+            <button
+                    class="btn btn-search"
+                    id="searchBtn"
+                    onclick="filterData()"
+                    disabled>
+                Search
+            </button>
+
+            <button
+                    class="btn btn-reset"
+                    onclick="resetFilters()">
+                Reset
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- Table -->
+    <div class="card table-container">
+
+        <table>
+
+            <thead>
+
+            <tr>
+                <th>Date</th>
+                <th>Gateway Name</th>
+                <th>Username</th>
+                <th>Vendor ID</th>
+                <th>Gateway ID</th>
+                <th>User ID</th>
+                <th>SUB</th>
+                <th>DEL</th>
+                <th>Setup</th>
+                <th>Account Name</th>
+                <th>Company Name</th>
+            </tr>
+
+            </thead>
+
+            <tbody id="tableBody"></tbody>
+
+        </table>
+
+        <!-- Totals -->
+
+        <div class="totals">
+
+            <div>
+                Total Submit Count :
+                <span class="submit-total" id="submitTotal">0</span>
+            </div>
+
+            <div>
+                Total Delivery Count :
+                <span class="delivery-total" id="deliveryTotal">0</span>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const billingData = [
+
+        {
+            Date:"2025-01-01",
+            GatewayName:"InternalSuccess",
+            Username:"InternalSuccess",
+            vendorid:4,
+            GatewayId:1,
+            userId:4,
+            sub:111626,
+            del:111626,
+            Setup:-1,
+            accountname:"gupshup1",
+            companyname:"Gupshup"
+        },
+
+        {
+            Date:"2025-01-05",
+            GatewayName:"RouteMobile",
+            Username:"RouteMobile",
+            vendorid:5,
+            GatewayId:2,
+            userId:5,
+            sub:28862,
+            del:25000,
+            Setup:-1,
+            accountname:"gupshup2",
+            companyname:"Meta"
+        }
+
+    ];
+
+    const fromDateEl = document.getElementById("fromDate");
+    const toDateEl = document.getElementById("toDate");
+    const companyEl = document.getElementById("companyFilter");
+    const gatewayEl = document.getElementById("gatewayFilter");
+    const searchBtn = document.getElementById("searchBtn");
+
+    function renderTable(data){
+
+        const tableBody = document.getElementById("tableBody");
+
+        tableBody.innerHTML = "";
+
+        let totalSub = 0;
+        let totalDel = 0;
+
+        data.forEach(row => {
+
+            totalSub += row.sub;
+            totalDel += row.del;
+
+            tableBody.innerHTML += `
+
+                <tr>
+
+                    <td>${row.Date}</td>
+                    <td>${row.GatewayName}</td>
+                    <td>${row.Username}</td>
+                    <td>${row.vendorid}</td>
+                    <td>${row.GatewayId}</td>
+                    <td>${row.userId}</td>
+                    <td>${row.sub}</td>
+                    <td>${row.del}</td>
+                    <td>${row.Setup}</td>
+                    <td>${row.accountname}</td>
+                    <td>${row.companyname}</td>
+
+                </tr>
+
+            `;
+
+        });
+
+        document.getElementById("submitTotal").innerText =
+            totalSub.toLocaleString();
+
+        document.getElementById("deliveryTotal").innerText =
+            totalDel.toLocaleString();
+
+    }
+
+    function validateFilters(){
+
+        const fromDate = fromDateEl.value;
+        const toDate = toDateEl.value;
+        const company = companyEl.value;
+        const gateway = gatewayEl.value;
+
+        const datesSelected = fromDate && toDate;
+
+        const atleastOneFilter =
+            company !== "" || gateway !== "";
+
+        searchBtn.disabled =
+            !(datesSelected && atleastOneFilter);
+
+    }
+
+    function filterData(){
+
+        const fromDate = fromDateEl.value;
+        const toDate = toDateEl.value;
+        const company = companyEl.value;
+        const gateway = gatewayEl.value;
+
+        const filtered = billingData.filter(row => {
+
+            const rowDate = row.Date;
+
+            const dateMatch =
+                rowDate >= fromDate &&
+                rowDate <= toDate;
+
+            const companyMatch =
+                !company || row.companyname === company;
+
+            const gatewayMatch =
+                !gateway || row.GatewayName === gateway;
+
+            return dateMatch &&
+                companyMatch &&
+                gatewayMatch;
+
+        });
+
+        renderTable(filtered);
+
+    }
+
+    function resetFilters(){
+
+        fromDateEl.value = "";
+        toDateEl.value = "";
+        companyEl.value = "";
+        gatewayEl.value = "";
+
+        searchBtn.disabled = true;
+
+        renderTable(billingData);
+
+    }
+
+    fromDateEl.addEventListener("change", validateFilters);
+    toDateEl.addEventListener("change", validateFilters);
+    companyEl.addEventListener("change", validateFilters);
+    gatewayEl.addEventListener("change", validateFilters);
+
+    renderTable(billingData);
+
+</script>
+
+</body>
+</html>
